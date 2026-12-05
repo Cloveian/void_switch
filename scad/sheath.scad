@@ -20,6 +20,7 @@ CHERRY_CROSS_LENGTH = 4; // Length of the - and the | in the +
 // This fits into the switch body--what the stem slides in and out of
 module sheath_cherry_cross(length, stem_diameter, travel, cover_thickness,
     stem_tolerance=0.2, sheath_tolerance=0.2, wall_thickness=1.4, lip_height=1, lip_overhang=1, top_magnet_height=2, top_magnet_diameter=4, top_magnet_cover_thickness=-0.5, magnet_height=2, magnet_diameter=4, magnet_wall_thickness=0.5, magnet_tolerance=0, magnet_diameter_tolerance=0, end_stop_thickness=0.8, magnet_void=0, snap_pip_height=0.4, snap_pip_length=1.5, snap_pip_width=1.5, notch_angle=1, bottom_clip_width=1.5, snug_magnet=true, inside_body=false, mark_tolerance=true) {
+    sheath_magnet_base = sheath_magnet_base_height();
     sheath_width = stem_diameter+wall_thickness*2; // Side-to-side wall_thickness doesn't need to be as strong
     sheath_height = stem_diameter+wall_thickness*2; // Need wall_thickness to be full height above/below
     total_travel = travel+top_magnet_height;
@@ -63,7 +64,7 @@ module sheath_cherry_cross(length, stem_diameter, travel, cover_thickness,
                 translate([ // Generate the ring around the magnet (that holds it in place)
                   0,
                   -sheath_overall_length/2+top_magnet_height/2+magnet_wall_thickness*1.5+length/2+0.001,
-                    -sheath_height/2+(top_magnet_diameter+magnet_wall_thickness*3)/2+stem_diameter
+                    -sheath_height/2+(top_magnet_diameter+magnet_wall_thickness*3)/2+sheath_magnet_base
                 ])
                     rotate([90,0,0])
                         difference() {
@@ -123,7 +124,7 @@ module sheath_cherry_cross(length, stem_diameter, travel, cover_thickness,
         translate([
           0,
           -sheath_overall_length/2+(top_magnet_height+magnet_tolerance)/2-top_magnet_cover_thickness+lip_height+length-magnet_tolerance+0.01,
-          top_magnet_diameter/2+stem_diameter+magnet_wall_thickness*1.5
+          top_magnet_diameter/2+sheath_magnet_base+magnet_wall_thickness*1.5
           ]) {
             rotate([90,0,0])
                 cylinder(d=top_magnet_diameter+magnet_diameter_tolerance, h=top_magnet_height+magnet_tolerance, center=true);
@@ -135,7 +136,7 @@ module sheath_cherry_cross(length, stem_diameter, travel, cover_thickness,
         translate([
           0,
           -sheath_overall_length/2+(top_magnet_height+magnet_tolerance)/2-top_magnet_cover_thickness+lip_height+length-magnet_tolerance+0.01,
-          top_magnet_diameter+stem_diameter+magnet_wall_thickness*1.5
+          top_magnet_diameter+sheath_magnet_base+magnet_wall_thickness*1.5
           ]) {
             cube([top_magnet_diameter-magnet_tolerance,top_magnet_height+magnet_tolerance,top_magnet_diameter+magnet_diameter_tolerance], center=true);
         }
@@ -143,7 +144,7 @@ module sheath_cherry_cross(length, stem_diameter, travel, cover_thickness,
         translate([
           0,
           -sheath_overall_length/2+(top_magnet_height+magnet_tolerance)/2-top_magnet_cover_thickness+lip_height+length-magnet_tolerance+0.01,
-          top_magnet_diameter/2+stem_diameter+magnet_wall_thickness*1.5+top_magnet_diameter
+          top_magnet_diameter/2+sheath_magnet_base+magnet_wall_thickness*1.5+top_magnet_diameter
           ]) {
             cube([top_magnet_diameter*2,top_magnet_height*4+magnet_tolerance,top_magnet_diameter+magnet_diameter_tolerance], center=true);
         }

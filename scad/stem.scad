@@ -5,6 +5,14 @@ use <utils.scad>
 // CONSTANTS
 SENSOR_OFFSET = [3.25,3.25]; // How far away the hall effect sensor (or reed switch) is in relation to the center of the switch (any 45° angle)
 
+function stem_magnet_distance() = sqrt(SENSOR_OFFSET[0]*SENSOR_OFFSET[0]+SENSOR_OFFSET[1]*SENSOR_OFFSET[1]);
+
+// how far SENSOR_OFFSET has moved the stem's magnet from its [3.25,3.25] default; the sheath's magnet follows it, not stem_diameter
+function sensor_offset_shift() = stem_magnet_distance()-3.25*sqrt(2);
+function sheath_magnet_base_height() = reference_stem_diameter()+sensor_offset_shift();
+// same thing diagonally, for the body's clearance
+function sheath_magnet_clearance_base() = reference_stem_diameter()/2+sensor_offset_shift()*sqrt(2)/2;
+
 // Cherry constants (not all used; many are here "just in case")
 CHERRY_SWITCH_LENGTH = 15.6;
 CHERRY_SWITCH_WIDTH = 15.6;
@@ -40,7 +48,7 @@ CHERRY_LED_PIN_2_Y_DISTANCE = 2.54;
 module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=2, magnet_diameter=4, magnet_tolerance=0, magnet_diameter_tolerance=0.1, magnet_wall_thickness=0.5, lip_height=1, magnet_void=0.2, body_magnet_height=2, extra_tolerance=0, cross_height=CHERRY_CROSS_HEIGHT, top_magnet_cover_thickness=-0.5, notch_angle=1, flat_cross=false, cross_x_extra=0, cross_y_extra=0) {
     total_travel = travel+sheath_length+cover_thickness+lip_height;
     // Magnet's (edge) distance from the center of the switch (MUST BE UNCHANGING!):
-    magnet_distance = sqrt((SENSOR_OFFSET[0]*SENSOR_OFFSET[0])+(SENSOR_OFFSET[1]*SENSOR_OFFSET[1]));
+    magnet_distance = stem_magnet_distance();
     // NOTE: I completely forget how I figured out that the square root of all that made for the perfect magnet_distance LOL 🤷
     stem_length = total_travel+magnet_height+magnet_wall_thickness*2+magnet_tolerance+magnet_void-top_magnet_cover_thickness+body_magnet_height;
     flat_back_tolerance = extra_tolerance/4; // The flat side opposes a 45° angle which means it'll get too much wiggle room if we just use the normal tolerance value.

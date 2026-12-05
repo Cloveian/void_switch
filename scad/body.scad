@@ -1,6 +1,7 @@
 // Modules related to the main body of the switch
 
 use <utils.scad>
+use <stem.scad>
 
 // Constants
 CHERRY_CROSS_LENGTH = 4; // Length of the - and the | in the +
@@ -18,6 +19,7 @@ module switch_body(length, width, travel, taper=1.1, wall_thickness=1.4, sheath_
     note(str("BODY_HEIGHT: ", body_height));
     // NOTE: These two sheath variables need to match how they're handled in the actual sheath:
     sheath_width = stem_diameter+sheath_wall_thickness*2;
+    magnet_clearance_base = sheath_magnet_clearance_base();
     sheath_height = stem_diameter+sheath_wall_thickness*2;
     snap_clip_protrusion = 0.2; // How much the little snap lip things stick out from the body (it gets rotate 45° so it's a little less, actually)
     snap_clip_thickness = 0.85; // How thick the clips are
@@ -182,8 +184,8 @@ module switch_body(length, width, travel, taper=1.1, wall_thickness=1.4, sheath_
             // Makes room for *just* the magnet (no material wrapping the magnet in the sheath)
             // NOTE: This will need adjustment for a 5 or 6mm magnet (made for 4mm)
             translate([
-              -stem_diameter/2-(top_magnet_diameter-magnet_wall_thickness*3)/2.9,
-              -stem_diameter/2-(top_magnet_diameter-magnet_wall_thickness*3)/2.9,
+              -magnet_clearance_base-(top_magnet_diameter-magnet_wall_thickness*3)/2.9,
+              -magnet_clearance_base-(top_magnet_diameter-magnet_wall_thickness*3)/2.9,
               -top_magnet_cover_thickness+droop_extra/2]) {
                   cylinder(
                       d=top_magnet_diameter+magnet_tolerance, // For just manget
@@ -193,8 +195,8 @@ module switch_body(length, width, travel, taper=1.1, wall_thickness=1.4, sheath_
             fn = sheath_inside_body ? 64 : 16;
             // Makes room for the sheath when it wraps around the outside of the magnet
             translate([
-              -stem_diameter/2-(top_magnet_diameter-magnet_wall_thickness*3)/2.6+stem_tolerance,
-              -stem_diameter/2-(top_magnet_diameter-magnet_wall_thickness*3)/2.6+stem_tolerance,
+              -magnet_clearance_base-(top_magnet_diameter-magnet_wall_thickness*3)/2.6+stem_tolerance,
+              -magnet_clearance_base-(top_magnet_diameter-magnet_wall_thickness*3)/2.6+stem_tolerance,
               -top_magnet_cover_thickness+droop_extra/2+sheath_length/2]) {
                 difference() {
                     rotate([0,0,22.5]) cylinder(
@@ -212,8 +214,8 @@ module switch_body(length, width, travel, taper=1.1, wall_thickness=1.4, sheath_
         }
         // Visualize the magnet too
         translate([
-          -stem_diameter/2-(top_magnet_diameter-magnet_wall_thickness*3)/2.9,
-          -stem_diameter/2-(top_magnet_diameter-magnet_wall_thickness*3)/2.9,
+          -magnet_clearance_base-(top_magnet_diameter-magnet_wall_thickness*3)/2.9,
+          -magnet_clearance_base-(top_magnet_diameter-magnet_wall_thickness*3)/2.9,
           top_magnet_height/2-top_magnet_cover_thickness]) {
             %cylinder(
               d=top_magnet_diameter+magnet_tolerance,

@@ -6,6 +6,7 @@
 */
 
 use <utils.scad>
+use <stem.scad>
 
 $fn = 12;
 
@@ -30,6 +31,7 @@ module void_sheath_negative(magnet_diameter, magnet_wall_thickness, body_height,
     clip_tolerance = 0.25; // How much extra room each clip gets (between them and the wall)
     sheath_width = stem_diameter+sheath_wall_thickness*2;
     sheath_height = stem_diameter+sheath_wall_thickness*2;
+    magnet_clearance_base = sheath_magnet_clearance_base();
     center_adjust = sheath_center_adjust(sheath_wall_thickness, stem_tolerance);
     // NOTE: center_adjust matches how high off the floor the Cherry cross (+) is in stem.scad.  This allows us to accurately position the sheath so that the stem sits dead center.
     droop_extra = 0.2;
@@ -48,8 +50,8 @@ module void_sheath_negative(magnet_diameter, magnet_wall_thickness, body_height,
             }
     // Makes room for the sheath when it wraps around the outside of the magnet
     translate([
-      -stem_diameter/2-(magnet_diameter-magnet_wall_thickness*3)/2.6+stem_tolerance,
-      -stem_diameter/2-(magnet_diameter-magnet_wall_thickness*3)/2.6+stem_tolerance,
+      -magnet_clearance_base-(magnet_diameter-magnet_wall_thickness*3)/2.6+stem_tolerance,
+      -magnet_clearance_base-(magnet_diameter-magnet_wall_thickness*3)/2.6+stem_tolerance,
       0]) {
         difference() {
             rotate([0,0,22.5]) cylinder(
