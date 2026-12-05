@@ -105,16 +105,28 @@ module sheath_cherry_cross(length, stem_diameter, travel, cover_thickness,
                 wall_thickness/2-0.01])
                     cube([bottom_clip_width,sheath_overall_length-sheath_tolerance-lip_height*2, wall_thickness*2], center=true);
         }
+        cut_center_z = sheath_height/2+stem_cutout_floor+stem_diameter-stem_diameter/8;
         // The sheath doesn't actually need to be higher than the > < (notches) part so we remove the excess material to make it less likely that a squished magnet (pushing the sides of its holder outwards) will result in stiction
         translate([
           0,
           lip_height+length+top_magnet_height,
-          sheath_height/2+stem_cutout_floor+stem_diameter-stem_diameter/8])
+          cut_center_z])
       // NOTE: Stem uses `stem_diameter-stem_diameter/3.25+extra_tolerance/2` to determine the height of the notches and the notches themselves are stem_diameter/2
             difference() {
                 cube([sheath_width*2,sheath_overall_length,sheath_height], center=true);
                 translate([0,0,-sheath_height/1.5])
                     cube([stem_diameter+sheath_tolerance-0.01,sheath_overall_length*2,sheath_height], center=true);
+                // thin stems make the column cut narrower and lower than the magnet ring, shaving its side and back walls to paper
+                // so protect the ring up to where the column tops out on a default stem
+                reference_column_top_z = (reference_stem_diameter()+wall_thickness*2)/3
+                    +stem_cutout_floor+reference_stem_diameter()*0.875;
+                intersection() {
+                    translate([0,0,(top_magnet_diameter+magnet_wall_thickness*3)/2+sheath_magnet_base-cut_center_z])
+                        rotate([90,0,0])
+                            cylinder(d=top_magnet_diameter+magnet_wall_thickness*3, h=sheath_overall_length*2, center=true);
+                    translate([0,0,reference_column_top_z-cut_center_z-50])
+                        cube(100, center=true);
+                }
             }
         // Add a cylindrical cutout along the center to ensure the layer lines get extruded paralell to the motion of the stem (no infill)
         translate([0,0,stem_diameter/2+wall_thickness/2])
