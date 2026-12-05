@@ -49,6 +49,10 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
     total_travel = travel+sheath_length+cover_thickness+lip_height;
     // Magnet's (edge) distance from the center of the switch (MUST BE UNCHANGING!):
     magnet_distance = stem_magnet_distance();
+    // side notch height, scaled about the round part's axis (CHERRY_CROSS_LENGTH/3) so thin stems keep clear of it
+    notch_reference_diameter = reference_stem_diameter();
+    notch_z = CHERRY_CROSS_LENGTH/3
+        + (notch_reference_diameter-notch_reference_diameter/3.25-CHERRY_CROSS_LENGTH/3)*diameter/notch_reference_diameter;
     // NOTE: I completely forget how I figured out that the square root of all that made for the perfect magnet_distance LOL 🤷
     stem_length = total_travel+magnet_height+magnet_wall_thickness*2+magnet_tolerance+magnet_void-top_magnet_cover_thickness+body_magnet_height;
     flat_back_tolerance = extra_tolerance/4; // The flat side opposes a 45° angle which means it'll get too much wiggle room if we just use the normal tolerance value.
@@ -173,7 +177,9 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                         rotate([90,0,0])
                             cylinder(d=0.1, h=stem_length*2.5, center=true);
                     difference() {
-                        translate([0,0,CHERRY_CROSS_LENGTH])
+                        // keeps the bed side edge where it is at the reference diameter, else thin stems leave a ~0.3mm ledge
+                        block_shift = (diameter-notch_reference_diameter)/2;
+                        translate([0,0,CHERRY_CROSS_LENGTH+block_shift])
                             difference() {
                                 cube([
                                     diameter+extra_tolerance*1.33,
@@ -182,7 +188,7 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                                 translate([
                                   0,
                                   -stem_length/2+magnet_wall_thickness/2,
-                                  magnet_diameter/2+magnet_wall_thickness-0.075])
+                                  magnet_diameter/2+magnet_wall_thickness-0.075-block_shift])
                                     difference() {
                                         cube([
                                           sheath_width-magnet_wall_thickness*2,
@@ -203,7 +209,7 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                         translate([
                           diameter/(1.5/(1+notch_angle/38))+extra_tolerance*1.65,
                           0,
-                          diameter-diameter/3.25+extra_tolerance/2])
+                          notch_z+extra_tolerance/2])
     // This slightly-rotated bit is so the notch cutout gets slightly wider at the end (to reduce the chance of the stem getting stuck):
                             rotate([0,45,-notch_angle]) cube([
                                 diameter/2,
@@ -212,7 +218,7 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                         translate([
                           -diameter/(1.5/(1+notch_angle/38))-extra_tolerance*1.65,
                           0,
-                          diameter-diameter/3.25+extra_tolerance/2])
+                          notch_z+extra_tolerance/2])
     // This slightly-rotated bit is so the notch cutout gets slightly wider at the end (to reduce the chance of the stem getting stuck):
                             rotate([0,-45,notch_angle]) cube([
                                 diameter/2,
@@ -261,12 +267,12 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                         magnet_height+magnet_tolerance,
                         diameter*4], center=true);
                 // Side channel (slides into the sheath's notches/cutouts)
-                translate([diameter/1.475,0,diameter-diameter/3.25])
+                translate([diameter/1.475,0,notch_z])
                     rotate([0,45,0]) cube([
                         diameter/2,
                         stem_length+1,
                         diameter/2], center=true);
-                translate([-diameter/1.475,0,diameter-diameter/3.25])
+                translate([-diameter/1.475,0,notch_z])
                     rotate([0,-45,0]) cube([
                         diameter/2,
                         stem_length+1,
@@ -277,7 +283,7 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                 translate([
                   -diameter/1.475+touching_part_depth,
                   stem_length/2-(magnet_height+magnet_wall_thickness*2+magnet_void+magnet_tolerance)/2-magnet_wall_thickness-touching_part_width,
-                  diameter-diameter/3.25])
+                  notch_z])
                     rotate([0,-45,0]) cube([
                         diameter/2,
                         (magnet_height+magnet_wall_thickness*2+magnet_void+magnet_tolerance),
@@ -285,7 +291,7 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                 translate([
                   diameter/1.475-touching_part_depth,
                   stem_length/2-(magnet_height+magnet_wall_thickness*2+magnet_void+magnet_tolerance)/2-magnet_wall_thickness-touching_part_width,
-                  diameter-diameter/3.25])
+                  notch_z])
                     rotate([0,-45,0]) cube([
                         diameter/2,
                         (magnet_height+magnet_wall_thickness*2+magnet_void+magnet_tolerance),
