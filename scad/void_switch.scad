@@ -59,7 +59,7 @@ STEM_TOLERANCE = 0.11; // [0.01:0.01:0.3]
 // Diameter of the magnet that sits on top of the switch body
 BODY_MAGNET_DIAMETER = 4; // [3:1:5]
 // Thickness of the top magnet (use calipers to measure it!). NOTE: Cheap "4x2mm" N35 magnets are usually 4x1.7 or 4x1.8mm.  MEASURE YOUR MAGNETS WITH CALIPERS TO CHECK!
-BODY_MAGNET_HEIGHT = 1.8; // [1:0.1:3]
+BODY_MAGNET_HEIGHT = 1.8; // [0.75:0.05:3]
 // NOTE: CHINESE SELLERS LIE! ~1.75mm is the norm for "4x2mm" N35 magnets... Bastards
 
 // Only used when calculating the strength of your switch (it gets spit out to the OpenSCAD console... "NOTE: ESTIMATED STRENGTH/FORCE: ~56g"). NOTE: Does not include the force added by the levitator!
@@ -77,9 +77,13 @@ STEM_CROSS_X_EXTRA = 0.0; // [-0.3:0.05:0.3]
 // Controls how thick the | part of the Cherry stem cross (+) will be.  Increase this if your keycaps are too loose.  Use a negative value if your keycaps are too tight.
 STEM_CROSS_Y_EXTRA = 0.0; // [-0.3:0.05:0.3]
 // Wiggle room (from a magnet height perspective, not from a diameter perspective)
-MAGNET_TOLERANCE = 0.1;
+MAGNET_TOLERANCE = 0.1; // [0:0.01:0.3]
 // How much room (diameter-wise) the magnet gets inside the stem.  Negative tolerance by default to hold the magnet tight (really press it in there). PLA and PETG should flex a bit and hold it strongly. For resin you'll probably want to set this to 0 and put some resin in the hole before inserting the magnet to hold it nice and strong.
 STEM_MAGNET_DIAMETER_TOLERANCE = 0.05;
+// How far the stem magnet's insertion window is narrower than the magnet, the lip that holds it in. 0 = nothing holds it
+STEM_MAGNET_LIP = 0.05; // [0:0.01:0.3]
+// Moves the stem's magnet (its pocket and holder) toward the center of the stem (negative) or away from it (positive).  The sheath does NOT move, so this changes how the two magnets line up.  (SENSOR_OFFSET in stem.scad moves both.)  The sheath's magnet holder is centered on the magnet, so 3mm magnets put it ~0.5mm closer to the stem than 4mm magnets do -- the stem's magnet doesn't follow that by itself, which is what this is for.
+STEM_MAGNET_DISTANCE_ADJUST = 0; // [-2:0.01:2]
 // TIP FOR RESIN PRINTERS: Set STEM_MAGNET_DIAMETER_TOLERANCE to 0 or 0.05 to avoid cracking and and squirt some resin in there before inserting the magnet for a strong hold.
 // How much plastic goes around the magnets (not usually important; you can make this smaller if you use a nozzle smaller than 0.4mm to increase your switch's maximum theoretical strength)
 MAGNET_WALL_THICKNESS = 0.5;
@@ -130,9 +134,17 @@ SHEATH_WALL_THICKNESS = 1.2; // Doesn't need to be quite as thick/strong as the 
 SHEATH_TOLERANCE = 0.15;
 // Wiggle room for the magnet where it gets inserted into the sheath (default: 0.1 for strong hold). NOTE: If you have problems with the sheath breaking when you insert the magnet just make this big (e.g. 0.25) and just use some glue.
 SHEATH_MAGNET_DIAMETER_TOLERANCE = 0.1;
+// How far the magnet's insertion window is narrower than the magnet, the lip that holds it in. 0 = nothing holds it
+SHEATH_MAGNET_LIP = 0.1; // [0:0.01:0.3]
 // TIP FOR RESIN PRINTERS: Resin tends to be brittle so to prevent cracking when inserting the magnet you may want to set SHEATH_MAGNET_DIAMETER_TOLERANCE to something like 0.1 and squirt some resin on the magnet after insertion to hold it in place.
 // The wall thickness for the magnet in the sheath
 SHEATH_MAGNET_WALL_THICKNESS = MAGNET_WALL_THICKNESS;
+// Moves the magnet in the sheath up or down, as an offset on top of where the normal calculation puts it.  Everything built around the magnet goes with it -- the holder ring, the pocket, the sideways-insertion slot and the flatten cut.  NOTE: this changes the gap to the stem's magnet, so it changes the switch's force too.
+SHEATH_MAGNET_OFFSET = 0; // [-3:0.05:3]
+// Moves the little bar that holds the magnet into the sheath up or down.  It is the bridge that prints across the magnet opening.  Sheath only -- the bar is left behind by a notch in the void version of the stem, which the printed stem never builds, so the stem is untouched.
+SHEATH_BRIDGE_OFFSET = 0; // [-1:0.05:2]
+// Extra clearance for the stem opening through the sheath's lip only (the thin plate at the top that the stem pokes through).  The sheath body behind the lip keeps the normal STEM_TOLERANCE, so the stem is still guided by the body but can't rub on the lip.  0 = off.
+SHEATH_LIP_CLEARANCE = 0; // [0:0.01:0.3]
 // How much the sheath lip sticks out on top of the switch body
 SHEATH_LIP_OVERHANG = 1;
 // Controls the "spread" of the notches >< on the (inside) sides of the sheath (they're rotated this many degrees so they get farther apart as the stem progresses down the length of the sheath; this is to ensure the least amount of friction when returning to keyup).  IF YOU INCREASE TRAVEL SIGNIFICANTLY YOU MAY WANT TO ADJUST THIS but otherwise probably leave it alone.
@@ -152,6 +164,12 @@ SHEATH_CLIP_WIDTH = 2;
 SHEATH_BOTTOM_CLIP_WIDTH = 1.5;
 // Controls if the tolerance will be carved out of the side of the sheath (can make switch ever so slightly smoother)
 SHEATH_TOLERANCE_TEXT = true;
+// How big that tolerance text will be.  Set to 0 to have it sized automatically to fit the length of the sheath (handy for short sheaths where 2.5 runs off the end).
+SHEATH_TOLERANCE_TEXT_SIZE = 2.5; // [0:0.05:5]
+// Slides the tolerance text left/right along the side of the sheath.  Negative moves it towards the lip/top, positive towards the far end.  0 is centered.
+SHEATH_TOLERANCE_TEXT_OFFSET_LR = 0; // [-5:0.1:5]
+// Moves the tolerance text up/down the side of the sheath.  Negative moves it towards the bottom (the flat side that sits against the body), positive moves it up.
+SHEATH_TOLERANCE_TEXT_OFFSET_UD = 0; // [-3:0.1:3]
 
 // OpenSCAD's rendering resolution (64 worked well for me but feel free to go higher if you're patient--unlike me)
 $fn = 64;
@@ -159,7 +177,7 @@ $fn = 64;
 /* [What to Render] */
 
 // Choose what to render. Options are: "body", "sheath", "stem", "body+sheath" (for resin/high res printers), "%body" (for transparent body), "visualize_keyup", "visualize_keydown", "switch_plate". Example to visualize the switch sitting in your keyboard: ["%body", "visualize_keyup", "switch_plate"];
-RENDER = ["body", "sheath", "stem"];
+RENDER = ["sheath", "stem"];
 // USE THIS IF YOU DON'T NEED THE BODY (e.g. you designed your own case using the new sheath negative in sheath_negative.scad)
 //RENDER = ["stem", "sheath"];
 //RENDER = ["sheath_double_sided", ""];
@@ -201,6 +219,10 @@ display_magnet_strength(BODY_MAGNET_DIAMETER, BODY_MAGNET_HEIGHT, MAGNET_VOID, s
 // These variables are used below for placement of things:
 sheath_height = STEM_DIAMETER+SHEATH_WALL_THICKNESS*2;
 sheath_width = STEM_DIAMETER+SHEATH_WALL_THICKNESS*2;
+// Where the sheath sits when drawn in the visualizations.  Like the body's sheath hole (see center_adjust in body.scad)
+// this must not change with STEM_DIAMETER: the stem's cross sits at a fixed spot whatever the stem's thickness.
+// 5.35 is the default STEM_DIAMETER, which is what the placement was tuned for.
+sheath_visual_offset = 5.35/2-SHEATH_WALL_THICKNESS/2+STEM_TOLERANCE;
 // Render the selected items
 for (item=RENDER) {
     if (item=="body") {
@@ -272,8 +294,8 @@ for (item=RENDER) {
             +MAGNET_VOID)/2
             +BODY_MAGNET_HEIGHT/2);
         translate([
-          sheath_height/2-SHEATH_WALL_THICKNESS*1.5+STEM_TOLERANCE,
-          sheath_height/2-SHEATH_WALL_THICKNESS*1.5+STEM_TOLERANCE,
+          sheath_visual_offset,
+          sheath_visual_offset,
           sheath_overall_length])
             rotate([90,0,-45]) // Line it up
                 sheath_cherry_cross(SHEATH_LENGTH, STEM_DIAMETER, TOTAL_TRAVEL, 0,
@@ -289,13 +311,19 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=SHEATH_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=SHEATH_MAGNET_LIP,
                     magnet_wall_thickness=SHEATH_MAGNET_WALL_THICKNESS,
                     end_stop_thickness=SHEATH_END_STOP_THICKNESS,
                     magnet_void=MAGNET_VOID,
                     notch_angle=SHEATH_NOTCH_ANGLE,
                     snug_magnet=true,
                     inside_body=true,
-                    mark_tolerance=SHEATH_TOLERANCE_TEXT);
+                    mark_tolerance=SHEATH_TOLERANCE_TEXT,
+                    tolerance_text_size=SHEATH_TOLERANCE_TEXT_SIZE,
+                    tolerance_text_offset_lr=SHEATH_TOLERANCE_TEXT_OFFSET_LR,
+                    tolerance_text_offset_ud=SHEATH_TOLERANCE_TEXT_OFFSET_UD,
+                    magnet_offset=SHEATH_MAGNET_OFFSET,
+                    bridge_offset=SHEATH_BRIDGE_OFFSET, lip_clearance=SHEATH_LIP_CLEARANCE);
     } else if (item=="%body") {
         %switch_body( // Sometimes it's nice to have the body transparent when visualizing things
             BODY_LENGTH, BODY_WIDTH, TOTAL_TRAVEL,
@@ -341,6 +369,7 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=SHEATH_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=SHEATH_MAGNET_LIP,
                     magnet_wall_thickness=SHEATH_MAGNET_WALL_THICKNESS,
                     end_stop_thickness=SHEATH_END_STOP_THICKNESS,
                     magnet_void=MAGNET_VOID,
@@ -350,7 +379,12 @@ for (item=RENDER) {
                     notch_angle=SHEATH_NOTCH_ANGLE,
                     bottom_clip_width=SHEATH_BOTTOM_CLIP_WIDTH,
                     snug_magnet=SHEATH_HOLDS_MAGNET,
-                    mark_tolerance=SHEATH_TOLERANCE_TEXT);
+                    mark_tolerance=SHEATH_TOLERANCE_TEXT,
+                    tolerance_text_size=SHEATH_TOLERANCE_TEXT_SIZE,
+                    tolerance_text_offset_lr=SHEATH_TOLERANCE_TEXT_OFFSET_LR,
+                    tolerance_text_offset_ud=SHEATH_TOLERANCE_TEXT_OFFSET_UD,
+                    magnet_offset=SHEATH_MAGNET_OFFSET,
+                    bridge_offset=SHEATH_BRIDGE_OFFSET, lip_clearance=SHEATH_LIP_CLEARANCE);
     } else if (item=="sheath_double_sided") {
         translate([BODY_LENGTH/1.05,0,(SHEATH_LENGTH+TOTAL_TRAVEL-BODY_MAGNET_COVER_THICKNESS+
              STEM_MAGNET_HEIGHT+MAGNET_WALL_THICKNESS*2+MAGNET_TOLERANCE+MAGNET_VOID+COVER_THICKNESS)/2+BODY_MAGNET_HEIGHT/2])
@@ -368,6 +402,7 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=SHEATH_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=SHEATH_MAGNET_LIP,
                     magnet_wall_thickness=SHEATH_MAGNET_WALL_THICKNESS,
                     end_stop_thickness=SHEATH_END_STOP_THICKNESS,
                     magnet_void=MAGNET_VOID,
@@ -377,7 +412,12 @@ for (item=RENDER) {
                     notch_angle=SHEATH_NOTCH_ANGLE,
                     bottom_clip_width=SHEATH_BOTTOM_CLIP_WIDTH,
                     snug_magnet=SHEATH_HOLDS_MAGNET,
-                    mark_tolerance=SHEATH_TOLERANCE_TEXT);
+                    mark_tolerance=SHEATH_TOLERANCE_TEXT,
+                    tolerance_text_size=SHEATH_TOLERANCE_TEXT_SIZE,
+                    tolerance_text_offset_lr=SHEATH_TOLERANCE_TEXT_OFFSET_LR,
+                    tolerance_text_offset_ud=SHEATH_TOLERANCE_TEXT_OFFSET_UD,
+                    magnet_offset=SHEATH_MAGNET_OFFSET,
+                    bridge_offset=SHEATH_BRIDGE_OFFSET, lip_clearance=SHEATH_LIP_CLEARANCE);
     } else if (item=="stem") {
         translate([-BODY_LENGTH/1.25,-TOTAL_TRAVEL/1.15,0]) // STEM
             rotate([0,0,0]) // Line it up so we can bring it closer
@@ -387,6 +427,7 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=STEM_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=STEM_MAGNET_LIP,
                     lip_height=SHEATH_LIP_HEIGHT,
                     body_magnet_height=BODY_MAGNET_HEIGHT,
                     cross_height=STEM_TOP_HEIGHT,
@@ -394,7 +435,8 @@ for (item=RENDER) {
                     top_magnet_cover_thickness=BODY_MAGNET_COVER_THICKNESS,
                     flat_cross=STABILIZER_STEM,
                     cross_x_extra=STEM_CROSS_X_EXTRA,
-                    cross_y_extra=STEM_CROSS_Y_EXTRA);
+                    cross_y_extra=STEM_CROSS_Y_EXTRA,
+                    magnet_distance_adjust=STEM_MAGNET_DISTANCE_ADJUST);
     } else if (item=="stem_double_sided") {
         translate([-BODY_LENGTH/1.25,-TOTAL_TRAVEL/1.15,TOTAL_TRAVEL+COVER_THICKNESS+SHEATH_LIP_HEIGHT+SHEATH_LENGTH+STEM_MAGNET_HEIGHT+MAGNET_WALL_THICKNESS*2+MAGNET_TOLERANCE+MAGNET_VOID+BODY_MAGNET_HEIGHT]) // STEM
             rotate([-90,0,0]) // Line it up so we can bring it closer
@@ -404,6 +446,7 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=STEM_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=STEM_MAGNET_LIP,
                     lip_height=SHEATH_LIP_HEIGHT,
                     body_magnet_height=BODY_MAGNET_HEIGHT,
                     cross_height=STEM_TOP_HEIGHT,
@@ -420,6 +463,7 @@ for (item=RENDER) {
                 magnet_diameter=STEM_MAGNET_DIAMETER,
                 magnet_tolerance=MAGNET_TOLERANCE,
                 magnet_diameter_tolerance=STEM_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=STEM_MAGNET_LIP,
                 lip_height=SHEATH_LIP_HEIGHT,
                 body_magnet_height=BODY_MAGNET_HEIGHT,
                 cross_height=STEM_TOP_HEIGHT,
@@ -431,8 +475,8 @@ for (item=RENDER) {
                 cross_y_extra=STEM_CROSS_Y_EXTRA);
     } else if (item=="visualize_keyup") {
         rotate([0,0,-90]) translate([
-            -sheath_height/2+SHEATH_WALL_THICKNESS*1.5-STEM_TOLERANCE,
-            sheath_height/2-SHEATH_WALL_THICKNESS*1.5+STEM_TOLERANCE,
+            -sheath_visual_offset,
+            sheath_visual_offset,
             (SHEATH_LENGTH+TOTAL_TRAVEL-BODY_MAGNET_COVER_THICKNESS+
              STEM_MAGNET_HEIGHT+MAGNET_WALL_THICKNESS*2+MAGNET_TOLERANCE+MAGNET_VOID+COVER_THICKNESS)/2-SHEATH_LIP_HEIGHT+BODY_MAGNET_HEIGHT/2-0.01
           ])
@@ -450,6 +494,7 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=SHEATH_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=SHEATH_MAGNET_LIP,
                     magnet_wall_thickness=SHEATH_MAGNET_WALL_THICKNESS,
                     end_stop_thickness=SHEATH_END_STOP_THICKNESS,
                     magnet_void=MAGNET_VOID,
@@ -459,7 +504,12 @@ for (item=RENDER) {
                     notch_angle=SHEATH_NOTCH_ANGLE,
                     bottom_clip_width=SHEATH_BOTTOM_CLIP_WIDTH,
                     snug_magnet=SHEATH_HOLDS_MAGNET,
-                    mark_tolerance=SHEATH_TOLERANCE_TEXT);
+                    mark_tolerance=SHEATH_TOLERANCE_TEXT,
+                    tolerance_text_size=SHEATH_TOLERANCE_TEXT_SIZE,
+                    tolerance_text_offset_lr=SHEATH_TOLERANCE_TEXT_OFFSET_LR,
+                    tolerance_text_offset_ud=SHEATH_TOLERANCE_TEXT_OFFSET_UD,
+                    magnet_offset=SHEATH_MAGNET_OFFSET,
+                    bridge_offset=SHEATH_BRIDGE_OFFSET, lip_clearance=SHEATH_LIP_CLEARANCE);
         rotate([0,0,-90]) translate([
             -0.95,0.95,
             -SHEATH_LIP_HEIGHT-TOTAL_TRAVEL-MAGNET_WALL_THICKNESS+MAGNET_TOLERANCE/2
@@ -472,6 +522,7 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=STEM_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=STEM_MAGNET_LIP,
                     lip_height=SHEATH_LIP_HEIGHT,
                     body_magnet_height=BODY_MAGNET_HEIGHT,
                     cross_height=STEM_TOP_HEIGHT,
@@ -479,7 +530,8 @@ for (item=RENDER) {
                     top_magnet_cover_thickness=BODY_MAGNET_COVER_THICKNESS,
                     flat_cross=STABILIZER_STEM,
                     cross_x_extra=STEM_CROSS_X_EXTRA,
-                    cross_y_extra=STEM_CROSS_Y_EXTRA);
+                    cross_y_extra=STEM_CROSS_Y_EXTRA,
+                    magnet_distance_adjust=STEM_MAGNET_DISTANCE_ADJUST);
     } else if (item=="visualize_keydown") {
         rotate([0,0,-90]) translate([
             -2.2, 2.2,
@@ -500,6 +552,7 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=SHEATH_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=SHEATH_MAGNET_LIP,
                     magnet_wall_thickness=SHEATH_MAGNET_WALL_THICKNESS,
                     end_stop_thickness=SHEATH_END_STOP_THICKNESS,
                     magnet_void=MAGNET_VOID,
@@ -509,7 +562,12 @@ for (item=RENDER) {
                     notch_angle=SHEATH_NOTCH_ANGLE,
                     bottom_clip_width=SHEATH_BOTTOM_CLIP_WIDTH,
                     snug_magnet=SHEATH_HOLDS_MAGNET,
-                    mark_tolerance=SHEATH_TOLERANCE_TEXT);
+                    mark_tolerance=SHEATH_TOLERANCE_TEXT,
+                    tolerance_text_size=SHEATH_TOLERANCE_TEXT_SIZE,
+                    tolerance_text_offset_lr=SHEATH_TOLERANCE_TEXT_OFFSET_LR,
+                    tolerance_text_offset_ud=SHEATH_TOLERANCE_TEXT_OFFSET_UD,
+                    magnet_offset=SHEATH_MAGNET_OFFSET,
+                    bridge_offset=SHEATH_BRIDGE_OFFSET, lip_clearance=SHEATH_LIP_CLEARANCE);
         rotate([0,0,-90]) translate([
             -0.95,0.95,
             -SHEATH_LIP_HEIGHT])
@@ -521,6 +579,7 @@ for (item=RENDER) {
                     magnet_diameter=STEM_MAGNET_DIAMETER,
                     magnet_tolerance=MAGNET_TOLERANCE,
                     magnet_diameter_tolerance=STEM_MAGNET_DIAMETER_TOLERANCE,
+                    magnet_lip=STEM_MAGNET_LIP,
                     lip_height=SHEATH_LIP_HEIGHT,
                     body_magnet_height=BODY_MAGNET_HEIGHT,
                     cross_height=STEM_TOP_HEIGHT,
@@ -528,7 +587,8 @@ for (item=RENDER) {
                     top_magnet_cover_thickness=BODY_MAGNET_COVER_THICKNESS,
                     flat_cross=STABILIZER_STEM,
                     cross_x_extra=STEM_CROSS_X_EXTRA,
-                    cross_y_extra=STEM_CROSS_Y_EXTRA);
+                    cross_y_extra=STEM_CROSS_Y_EXTRA,
+                    magnet_distance_adjust=STEM_MAGNET_DISTANCE_ADJUST);
     } else if (item=="switch_plate") { // Make a pretend switch plate
         color([0.7,0.7,0.7,0.1]) translate([0,0,SWITCH_PLATE_THICKNESS/2+COVER_THICKNESS])
             difference() {

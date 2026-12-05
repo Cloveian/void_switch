@@ -23,6 +23,19 @@ $fn = 12;
 //void_sheath_negative(magnet_diameter, magnet_wall_thickness, body_height, stem_diameter, sheath_length, sheath_tolerance, stem_tolerance, sheath_clip_width);
 //void_sheath_stab_negative(height=body_height, x_extra=1, y_extra=2, corner_radius=1, stabilizer_positions=[12,-12]);
 
+// 3x1mm preset
+magnet_diameter = 3;
+magnet_wall_thickness = 0.5;
+body_height = 6.3; // Will be output to the console when rendering/previewing void_switch.scad with something like: ECHO: "NOTE: BODY_HEIGHT: 10.4"
+stem_diameter = 5.35; // Copy from void_switch.scad (5.35 == Standard for 4x2mm magnets)
+sheath_length = 0.2; // Copy from void_switch.scad
+sheath_tolerance = 0.15; // Ditto
+stem_tolerance = 0.08; // Ditto
+sheath_clip_width = 1.5; // Ditto
+void_sheath_negative(magnet_diameter, magnet_wall_thickness, body_height, stem_diameter, sheath_length, sheath_tolerance, stem_tolerance, sheath_clip_width);
+//void_sheath_stab_negative(height=body_height, x_extra=1, y_extra=2, corner_radius=1, stabilizer_positions=[12,-12]);
+
+
 // Negative/cutout for the sheath to snap into (has something to do with stem diameter)
 module void_sheath_negative(magnet_diameter, magnet_wall_thickness, body_height, stem_diameter, sheath_length, sheath_tolerance, stem_tolerance, sheath_clip_width) {
     sheath_wall_thickness = 1.2; // FYI: Needs to match your switch params (people are unlikely to change this though)
@@ -31,8 +44,9 @@ module void_sheath_negative(magnet_diameter, magnet_wall_thickness, body_height,
     clip_tolerance = 0.25; // How much extra room each clip gets (between them and the wall)
     sheath_width = stem_diameter+sheath_wall_thickness*2;
     sheath_height = stem_diameter+sheath_wall_thickness*2;
-    magnet_clearance_base = sheath_magnet_clearance_base();
-    center_adjust = sheath_center_adjust(sheath_wall_thickness, stem_tolerance);
+    // Same as body.scad: the Cherry cross sits at a fixed height whatever the stem diameter, so use the default (5.35) not the real one.
+    center_adjust = (5.35/2-sheath_wall_thickness/2)*1.45+stem_tolerance*1.5;
+    magnet_clearance_base = 5.35/2+(stem_magnet_distance()-3.25*sqrt(2))*sqrt(2)/2;
     // NOTE: center_adjust matches how high off the floor the Cherry cross (+) is in stem.scad.  This allows us to accurately position the sheath so that the stem sits dead center.
     droop_extra = 0.2;
     rotate([0,0,45])

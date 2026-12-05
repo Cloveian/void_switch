@@ -3,15 +3,10 @@
 use <utils.scad>
 
 // CONSTANTS
-SENSOR_OFFSET = [3.25,3.25]; // How far away the hall effect sensor (or reed switch) is in relation to the center of the switch (any 45° angle)
+SENSOR_OFFSET = [3.1,3.1]; // How far away the hall effect sensor (or reed switch) is in relation to the center of the switch (any 45° angle)
 
+// The magnet's distance from the center of the switch, worked out from SENSOR_OFFSET (the sheath uses this too so its magnet follows the stem's):
 function stem_magnet_distance() = sqrt(SENSOR_OFFSET[0]*SENSOR_OFFSET[0]+SENSOR_OFFSET[1]*SENSOR_OFFSET[1]);
-
-// how far SENSOR_OFFSET has moved the stem's magnet from its [3.25,3.25] default; the sheath's magnet follows it, not stem_diameter
-function sensor_offset_shift() = stem_magnet_distance()-3.25*sqrt(2);
-function sheath_magnet_base_height() = reference_stem_diameter()+sensor_offset_shift();
-// same thing diagonally, for the body's clearance
-function sheath_magnet_clearance_base() = reference_stem_diameter()/2+sensor_offset_shift()*sqrt(2)/2;
 
 // Cherry constants (not all used; many are here "just in case")
 CHERRY_SWITCH_LENGTH = 15.6;
@@ -45,18 +40,41 @@ CHERRY_LED_PIN_2_Y_DISTANCE = 2.54;
 
 // Generates a cross (+) style Cherry MX stem:
 // NOTE: notch_angle only applies when using extra_tolerance (void space feature)
-module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=2, magnet_diameter=4, magnet_tolerance=0, magnet_diameter_tolerance=0.1, magnet_wall_thickness=0.5, lip_height=1, magnet_void=0.2, body_magnet_height=2, extra_tolerance=0, cross_height=CHERRY_CROSS_HEIGHT, top_magnet_cover_thickness=-0.5, notch_angle=1, flat_cross=false, cross_x_extra=0, cross_y_extra=0) {
+module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=2, magnet_diameter=4, magnet_tolerance=0, magnet_diameter_tolerance=0.1, magnet_lip=0.05, magnet_wall_thickness=0.5, lip_height=1, magnet_void=0.2, body_magnet_height=2, extra_tolerance=0, cross_height=CHERRY_CROSS_HEIGHT, top_magnet_cover_thickness=-0.5, notch_angle=1, flat_cross=false, cross_x_extra=0, cross_y_extra=0, magnet_bar_offset=0, magnet_distance_adjust=0) {
     total_travel = travel+sheath_length+cover_thickness+lip_height;
     // Magnet's (edge) distance from the center of the switch (MUST BE UNCHANGING!):
-    magnet_distance = stem_magnet_distance();
-    // side notch height, scaled about the round part's axis (CHERRY_CROSS_LENGTH/3) so thin stems keep clear of it
-    notch_reference_diameter = reference_stem_diameter();
+    // magnet_distance_adjust moves the stem's magnet (holder and pocket) toward the center of the stem (negative) or away from it (positive)
+    // without moving anything in the sheath.  Void (cutout) stems don't use magnet_distance so the sheath is never affected.
+    magnet_distance = stem_magnet_distance()+magnet_distance_adjust;
+    // Height of the side notches (the grooves that ride in the sheath).  They used to sit at diameter-diameter/3.25, which scales
+    // about the bottom of the stem, but the round part's axis is a fixed height up (CHERRY_CROSS_LENGTH/3) -- so on a thin stem the notches
+    // ended up too close to the axis and the round part poked into them.  This scales them about the axis instead.  At the default
+    // 5.35mm stem it comes out exactly the same as before.
+    notch_reference_diameter = 5.35;
     notch_z = CHERRY_CROSS_LENGTH/3
         + (notch_reference_diameter-notch_reference_diameter/3.25-CHERRY_CROSS_LENGTH/3)*diameter/notch_reference_diameter;
     // NOTE: I completely forget how I figured out that the square root of all that made for the perfect magnet_distance LOL 🤷
     stem_length = total_travel+magnet_height+magnet_wall_thickness*2+magnet_tolerance+magnet_void-top_magnet_cover_thickness+body_magnet_height;
     flat_back_tolerance = extra_tolerance/4; // The flat side opposes a 45° angle which means it'll get too much wiggle room if we just use the normal tolerance value.
     adjusted_magnet_diameter = magnet_diameter + magnet_diameter_tolerance; // Negative tolerance by default so the magnet gets held tight (cram it in there!)
+    // The slot that clears the sheath's magnet-holding bits is sized off the magnet rather than
+    // the stem, so a `diameter` that lands just a hair wider than the slot leaves a knife-edge
+    // wall running down each side of the magnet holder (e.g. a 4.5mm stem around a 3mm magnet
+    // leaves 0.0375mm).  When the leftover is too thin to actually print, cut the slot the full
+    // width of the holder so there's nothing there at all.  A leftover thick enough to print is
+    // left alone -- it's a real wall that helps hold the magnet in.
+    // The magnet holder block is `diameter` wide, but its height and its centre both scale with
+    // magnet_diameter -- so a small magnet in a big stem lifts its underside clear of the stem
+    // cylinder and the corners end up overhanging thin air (0.44mm per side for a 3mm magnet in
+    // a 5.35 stem; the stock 4mm magnet gets away with 0.07mm).  Carry the block down to the
+    // cylinder's axis, where the cylinder is at full width, so it always lands on something.
+    holder_height = magnet_diameter*1.25+magnet_wall_thickness*2;
+    holder_drop = max(0, magnet_distance-magnet_diameter/4-holder_height/2);
+    magnet_slot_width = magnet_diameter+magnet_wall_thickness*2.85;
+    magnet_slot_leftover = (diameter-magnet_slot_width)/2;
+    min_printable_wall = 0.4; // Roughly one pass of a 0.4mm nozzle
+    magnet_slot_cut = (magnet_slot_leftover > 0 && magnet_slot_leftover < min_printable_wall)
+        ? diameter+0.01 : magnet_slot_width;
     sheath_width = diameter+wall_thickness*2;
     // TIP FOR RESIN PRINTERS: To avoid cracking set magnet_diameter_tolerance to 0 and squirt some resin in there before inserting the magnet.
     // NOTE: Because we add a bit extra to the end of the connector there's +1mm in a few places
@@ -153,7 +171,7 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                     translate([
                         0, // NOTE that we take the magnet_void into account in the magnet holder here:
                         -(magnet_height+magnet_tolerance+magnet_wall_thickness*2)/2+stem_length/2-magnet_void/2,
-                        CHERRY_CROSS_LENGTH/3+magnet_distance-magnet_diameter/4
+                        CHERRY_CROSS_LENGTH/3+magnet_distance-magnet_diameter/4-holder_drop/2
                     ]) {
                         difference() {
                             squarish_rpoly(
@@ -161,13 +179,21 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                                     diameter,
                                     magnet_height+magnet_tolerance+magnet_wall_thickness*2+magnet_void
                                 ],
-                                h=magnet_diameter*1.25+magnet_wall_thickness*2,
+                                h=holder_height+holder_drop, // grown downwards to reach the cylinder
                                 r=0.5, center=true);
                             // Match the cutout running along the main cylinder:
-                            translate([0,0,-magnet_distance+magnet_diameter/2.75]) rotate([90,0,0])
+                            // (+holder_drop/2 keeps it put now the block itself has moved down)
+                            translate([0,0,-magnet_distance+magnet_diameter/2.75+holder_drop/2]) rotate([90,0,0])
                                 cylinder(
                                     d=CHERRY_CROSS_LENGTH/2,
                                     h=total_travel*2,
+                                    center=true);
+                            // Now that the block reaches the stem's axis it would otherwise plug
+                            // the hole running down the middle of the stem -- keep that clear.
+                            translate([0,0,-magnet_distance+magnet_diameter/4+holder_drop/2]) rotate([90,0,0])
+                                cylinder(
+                                    d=CHERRY_CROSS_LENGTH/2,
+                                    h=total_travel*10,
                                     center=true);
                         }
                     }
@@ -177,7 +203,9 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                         rotate([90,0,0])
                             cylinder(d=0.1, h=stem_length*2.5, center=true);
                     difference() {
-                        // keeps the bed side edge where it is at the reference diameter, else thin stems leave a ~0.3mm ledge
+                        // The block's height grows with `diameter`, so keep the edge on the bed side (its bottom) where it is for
+                        // the reference diameter.  Otherwise a thinner stem leaves a small ledge (about 0.3mm) beside the flat edge
+                        // of the channel, which is smaller than a nozzle can print cleanly.
                         block_shift = (diameter-notch_reference_diameter)/2;
                         translate([0,0,CHERRY_CROSS_LENGTH+block_shift])
                             difference() {
@@ -188,7 +216,10 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                                 translate([
                                   0,
                                   -stem_length/2+magnet_wall_thickness/2,
-                                  magnet_diameter/2+magnet_wall_thickness-0.075-block_shift])
+                                  // magnet_bar_offset raises the bar this notch leaves behind
+                                  // (the one that holds the magnet into the sheath).  Void only,
+                                  // so the printed stem is unaffected.
+                                  magnet_diameter/2+magnet_wall_thickness-0.075+magnet_bar_offset-block_shift])
                                     difference() {
                                         cube([
                                           sheath_width-magnet_wall_thickness*2,
@@ -236,24 +267,24 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
                 ]) {
                         rotate([90,0,0])
                             cylinder(d=adjusted_magnet_diameter, h=magnet_height+magnet_tolerance, center=true);
-                    cube([adjusted_magnet_diameter-magnet_tolerance,magnet_height+magnet_tolerance,magnet_diameter], center=true);
+                    cube([magnet_diameter-magnet_lip,magnet_height+magnet_tolerance,magnet_diameter], center=true);
                     // Cut a slot for the bits in the sheath that hold the magnet in place (not sure why I need the -0.075...)
                     translate([0,-magnet_height/2-(magnet_wall_thickness+magnet_void)/2-magnet_tolerance/2,magnet_diameter/2.65])
                         difference() {
                             cube([
-                              magnet_diameter+magnet_wall_thickness*2.85,
+                              magnet_slot_cut,
                               magnet_wall_thickness+magnet_void+0.01,
                               magnet_diameter], center=true);
     // This cube gives the magnet a little bar that prevents it from falling out (forwards)
                             translate([0,magnet_wall_thickness+magnet_tolerance,(magnet_wall_thickness*4.75)/2-magnet_wall_thickness]) 
                               cube([
-                                magnet_diameter+magnet_wall_thickness*2.85,
+                                magnet_slot_cut,
                                 magnet_wall_thickness*10,
                                 magnet_wall_thickness*4.75], center=true);
                         }
                 // No reason for the top end of the stem to stick out very far, this cuts it off a bit:
                 translate([0,(-magnet_height-magnet_void)/2-magnet_height/2-magnet_wall_thickness-0.1,magnet_height]) cube([
-                  magnet_diameter+magnet_wall_thickness*2.85,
+                  magnet_slot_cut,
                   magnet_height+magnet_void,
                   magnet_diameter], center=true);
                 }
@@ -324,11 +355,11 @@ module stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_
 //                cylinder(d=magnet_diameter, h=magnet_height, center=true);
 }
 
-module stem_cherry_cross_double_magnet(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=2, magnet_diameter=4, magnet_tolerance=0, magnet_diameter_tolerance=-0.1, magnet_wall_thickness=0.5, lip_height=1, magnet_void=0.2, body_magnet_height=2, extra_tolerance=0, cross_length=CHERRY_CROSS_LENGTH, top_magnet_cover_thickness=-0.5, notch_angle=1, flat_cross=false) {
+module stem_cherry_cross_double_magnet(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=2, magnet_diameter=4, magnet_tolerance=0, magnet_diameter_tolerance=-0.1, magnet_lip=0.05, magnet_wall_thickness=0.5, lip_height=1, magnet_void=0.2, body_magnet_height=2, extra_tolerance=0, cross_length=CHERRY_CROSS_LENGTH, top_magnet_cover_thickness=-0.5, notch_angle=1, flat_cross=false) {
     // Just use the regular stem_cherry_cross() and mirror it to make the other side hold another magnet
-    stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=magnet_height, magnet_diameter=magnet_diameter, magnet_tolerance=magnet_tolerance, magnet_diameter_tolerance=magnet_diameter_tolerance, magnet_wall_thickness=magnet_wall_thickness, lip_height=lip_height, magnet_void=magnet_void, body_magnet_height=body_magnet_height, extra_tolerance=extra_tolerance, cross_length=cross_length, top_magnet_cover_thickness=top_magnet_cover_thickness, notch_angle=notch_angle, flat_cross=flat_cross);
+    stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=magnet_height, magnet_diameter=magnet_diameter, magnet_tolerance=magnet_tolerance, magnet_diameter_tolerance=magnet_diameter_tolerance, magnet_lip=magnet_lip, magnet_wall_thickness=magnet_wall_thickness, lip_height=lip_height, magnet_void=magnet_void, body_magnet_height=body_magnet_height, extra_tolerance=extra_tolerance, cross_length=cross_length, top_magnet_cover_thickness=top_magnet_cover_thickness, notch_angle=notch_angle, flat_cross=flat_cross);
     translate([0,0,diameter/2]) mirror([0,0,1])
-        stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=magnet_height, magnet_diameter=magnet_diameter, magnet_tolerance=magnet_tolerance, magnet_diameter_tolerance=magnet_diameter_tolerance, magnet_wall_thickness=magnet_wall_thickness, lip_height=lip_height, magnet_void=magnet_void, body_magnet_height=body_magnet_height, extra_tolerance=extra_tolerance, cross_length=cross_length, top_magnet_cover_thickness=top_magnet_cover_thickness, notch_angle=notch_angle, flat_cross=flat_cross);
+        stem_cherry_cross(travel, diameter, sheath_length, wall_thickness, cover_thickness, magnet_height=magnet_height, magnet_diameter=magnet_diameter, magnet_tolerance=magnet_tolerance, magnet_diameter_tolerance=magnet_diameter_tolerance, magnet_lip=magnet_lip, magnet_wall_thickness=magnet_wall_thickness, lip_height=lip_height, magnet_void=magnet_void, body_magnet_height=body_magnet_height, extra_tolerance=extra_tolerance, cross_length=cross_length, top_magnet_cover_thickness=top_magnet_cover_thickness, notch_angle=notch_angle, flat_cross=flat_cross);
 }
 
 // Experimental stuff; ignore

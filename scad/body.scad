@@ -19,7 +19,9 @@ module switch_body(length, width, travel, taper=1.1, wall_thickness=1.4, sheath_
     note(str("BODY_HEIGHT: ", body_height));
     // NOTE: These two sheath variables need to match how they're handled in the actual sheath:
     sheath_width = stem_diameter+sheath_wall_thickness*2;
-    magnet_clearance_base = sheath_magnet_clearance_base();
+    // Where the sheath's magnet sits (diagonally from the centre).  The sheath ties its magnet to the stem's magnet (SENSOR_OFFSET), not to
+    // how thick the stem is, so this uses the default stem diameter (5.35) and follows SENSOR_OFFSET away from its default of [3.25,3.25].
+    magnet_clearance_base = 5.35/2+(stem_magnet_distance()-3.25*sqrt(2))*sqrt(2)/2;
     sheath_height = stem_diameter+sheath_wall_thickness*2;
     snap_clip_protrusion = 0.2; // How much the little snap lip things stick out from the body (it gets rotate 45° so it's a little less, actually)
     snap_clip_thickness = 0.85; // How thick the clips are
@@ -164,7 +166,10 @@ module switch_body(length, width, travel, taper=1.1, wall_thickness=1.4, sheath_
             }
         }
         // Cutout for the sheath to snap into (has something to do with stem diameter):
-        center_adjust = sheath_center_adjust(sheath_wall_thickness, stem_tolerance);
+        // The Cherry cross sits at the same height no matter how thick the stem is, so this uses a fixed reference
+        // stem diameter (the default) instead of the real one -- otherwise the sheath's hole slides off-centre when STEM_DIAMETER changes:
+        reference_stem_diameter = 5.35;
+        center_adjust = (reference_stem_diameter/2-sheath_wall_thickness/2)*1.45+stem_tolerance*1.5;
         // NOTE: center_adjust matches how high off the floor the Cherry cross (+) is in stem.scad.  This allows us to accurately position the sheath so that the stem sits dead center.
         rotate([0,0,45])
             translate([-(sheath_height+sheath_tolerance*2)/2+center_adjust,0,body_height/2])

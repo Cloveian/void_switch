@@ -89,84 +89,41 @@ module warning(text) echo(str("WARNING: ", text));
 
 // This does its best to try to figure out how strong your switch will be from the magnet diameter and its thickness (height) then outputs the result to the console
 // NOTE: For a list of supported magnet sizes for this calculation see the N* constants down below.  Also, you can get more accurate values using the calculator at https://www.kjmagnetics.com/calculator.asp (FYI: Your theoretical "distance" value will be MAGNET_WALL_THICKNESS + MAGNET_VOID + MAGNET_TOLERANCE/2)
+// Heights (mm) and the grams of force at zero distance for the magnets we have data for, lowest height first.  Empty if we know nothing about that grade/diameter.
+function magnet_zero_strength_table(strength, diameter) =
+    strength == "N35" ? (
+        diameter == 4 ? [[1, N35_4x1], [1.5, N35_4x1_5], [1.7, N35_4x1_7], [1.8, N35_4x1_8], [2, N35_4x2]] :
+        diameter == 3 ? [[1.5, N35_3x1_5], [2, N35_3x2]] : []) :
+    strength == "N42" ? (diameter == 4 ? [[1, N42_4x1], [1.5, N42_4x1_5], [2, N42_4x2]] : []) :
+    strength == "N45" ? (diameter == 4 ? [[1, N45_4x1], [1.5, N45_4x1_5], [2, N45_4x2]] : []) :
+    strength == "N50" ? (diameter == 4 ? [[1, N50_4x1], [1.5, N50_4x1_5], [2, N50_4x2]] : []) :
+    strength == "N52" ? (
+        diameter == 4 ? [[1, N52_4x1], [1.5, N52_4x1_5], [2, N52_4x2]] :
+        diameter == 3 ? [[1, N52_3x1], [1.5, N52_3x1_5], [2, N52_3x2]] : []) :
+    [];
+// Straight line between the two table entries either side of `height` (or the nearest two if it's off the end of the table)
+function interpolate_zero_strength(table, height) =
+    let(
+        n = len(table),
+        below = [for (i = [0:n-1]) if (table[i][0] <= height) i],
+        lo = min(len(below) ? below[len(below)-1] : 0, n-2),
+        a = table[lo], b = table[lo+1]
+    ) max(0, a[1] + (b[1]-a[1])*(height-a[0])/(b[0]-a[0]));
+
 module display_magnet_strength(diameter, height, distance, strength="N35", magnet_wall_thickness=0.5) {
     start_str = "ESTIMATED STRENGTH/FORCE: ~";
-    if (strength == "N35") {
-        if (diameter == 4) {
-            if (height == 2) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N35_4x2), "g"));
-            } else if (height == 1.8) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N35_4x1_8), "g"));
-            } else if (height == 1.7) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N35_4x1_7), "g"));
-            } else if (height == 1.5) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N35_4x1_5), "g"));
-            } else if (height == 1) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N35_4x1), "g"));
-            }
-        } else if (diameter == 3) {
-            if (height == 2) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N35_3x2), "g"));
-            } else if (height == 1.5) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N35_3x1_5), "g"));
-            }
-        }
-    } else if (strength == "N42") {
-        if (diameter == 4) {
-            if (height == 2) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N42_4x2), "g"));
-            } else if (height == 1.5) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N42_4x1_5), "g"));
-            } else if (height == 1) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N42_4x1), "g"));
-            }
-        }
-    } else if (strength == "N45") {
-        if (diameter == 4) {
-            if (height == 2) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N45_4x2), "g"));
-            } else if (height == 1.5) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N45_4x1_5), "g"));
-            } else if (height == 1) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N45_4x1), "g"));
-            }
-        }
-    } else if (strength == "N50") {
-        if (diameter == 4) {
-            if (height == 2) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N50_4x2), "g"));
-            } else if (height == 1.5) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N50_4x1_5), "g"));
-            } else if (height == 1) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N50_4x1), "g"));
-            }
-        }
-    } else if (strength == "N52") {
-        if (diameter == 4) {
-            if (height == 2) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N52_4x2), "g"));
-            } else if (height == 1.5) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N52_4x1_5), "g"));
-            } else if (height == 1) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N52_4x1), "g"));
-            }
-        } else if (diameter == 3) {
-            if (height == 2) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N52_3x2), "g"));
-            } else if (height == 1.5) {
-                note(str(start_str, magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=N52_3x1_5), "g"));
-            }
-        }
+    table = magnet_zero_strength_table(strength, diameter);
+    if (len(table) < 2) {
+        note(str("UNKNOWN SWITCH STRENGTH for ", strength, " ", diameter, "x", height, "mm magnets.  See display_magnet_strength() in utils.scad to see what's supported and there's also a note about how to figure it out using an online calculator."));
     } else {
-        note("UNKNOWN SWITCH STRENGTH.  See display_magnet_strength() in utils.scad to see what's supported and there's also a note about how to figure it out using an online calculator.");
+        exact = len([for (row = table) if (row[0] == height) 1]) > 0;
+        force = magnet_strength(distance, magnet_wall_thickness=magnet_wall_thickness, zero_strength=interpolate_zero_strength(table, height));
+        note(str(start_str, force, "g", exact ? "" : str(" (estimated from the nearby ", strength, " ", diameter, "mm magnet sizes we have data for)")));
     }
-};
+}
 
 // FUNCTIONS
 function is_odd(x) = (x % 2) == 1;
-// the default STEM_DIAMETER; the cherry cross height doesnt move with stem diameter, so anything tied to the cross uses this instead of the real one
-function reference_stem_diameter() = 5.35;
-function sheath_center_adjust(sheath_wall_thickness, stem_tolerance) = (reference_stem_diameter()/2-sheath_wall_thickness/2)*1.45+stem_tolerance*1.5;
 // This function is used to generate curves given a total number of steps, step we're currently calculating, and the amplitude of the curve:
 function polygon_slice(step, amplitude, total_steps=10) = (1 - step/total_steps) * amplitude;
 function polygon_slice_reverse(step, amplitude, total_steps=10) = (1 - (total_steps-step)/total_steps) * amplitude;
@@ -196,6 +153,10 @@ N50_4x2 = 412.76872;
 N52_4x2 = 426.37648; // grams of force at 0.0
 N52_4x1_5 = 322.05; // 4x1.5mm
 N52_4x1 = 204.1164; // 4x1mm
+// N52_3x1 is calculated, not from the calculator: the force between two coaxial 3x1mm N52 cylinders (uniform magnetization, Br 1.45T)
+// is ~62g at a 1mm gap (MAGNET_VOID 0.5 + wall 0.5), so 62.3g * (1+0.5+0.5)^2 = ~250 to make this formula agree there.
+// It only holds near that gap -- the real curve drops off faster than 1/(1+distance)^2 further out.
+N52_3x1 = 250; // 3x1mm
 N52_3x1_5 = 217.72416;
 N52_3x2 = 272.1552;
 function magnet_strength(distance, magnet_wall_thickness=0.5, zero_strength=N35_4x2) = round((1/pow(1+distance+magnet_wall_thickness, 2)) * zero_strength);

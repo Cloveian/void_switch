@@ -26,7 +26,7 @@ TRAVEL = 4; // [1:0.1:20]
 // Copy setting from void_switch.scad
 BODY_MAGNET_DIAMETER = 4; // [3:1:5]
 // Copy setting from void_switch.scad
-BODY_MAGNET_HEIGHT = 1.8; // [1:0.1:3]
+BODY_MAGNET_HEIGHT = 1.8; // [0.75:0.05:3]
 // Copy setting from void_switch.scad
 MAGNET_WALL_THICKNESS = 0.5;
 // Copy setting from void_switch.scad
@@ -58,7 +58,7 @@ MAGNET_TOLERANCE = 0.2; // [0.05:0.05:0.3]
 // Diameter of the stabilizer magnets (NOTE: Doesn't have to be the same as the switch!)
 STAB_MAGNET_DIAMETER = 4; // [3:1:5]
 // Thickness/height of the stabilizer magnets
-STAB_MAGNET_HEIGHT = 2; // [1:0.1:3]
+STAB_MAGNET_HEIGHT = 2; // [0.75:0.05:3]
 // Does the same thing as SHEATH_LIP_OVERHANG in void_switch.scad (how much the lip sticks out on the sides of the stab).
 LIP_OVERHANG = 0.65;
 
