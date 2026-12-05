@@ -30,7 +30,7 @@ module void_sheath_negative(magnet_diameter, magnet_wall_thickness, body_height,
     clip_tolerance = 0.25; // How much extra room each clip gets (between them and the wall)
     sheath_width = stem_diameter+sheath_wall_thickness*2;
     sheath_height = stem_diameter+sheath_wall_thickness*2;
-    center_adjust = (sheath_height/2-sheath_wall_thickness*1.5)*1.45+stem_tolerance*1.5;
+    center_adjust = sheath_center_adjust(sheath_wall_thickness, stem_tolerance);
     // NOTE: center_adjust matches how high off the floor the Cherry cross (+) is in stem.scad.  This allows us to accurately position the sheath so that the stem sits dead center.
     droop_extra = 0.2;
     rotate([0,0,45])

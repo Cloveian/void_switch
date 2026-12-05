@@ -162,7 +162,7 @@ module switch_body(length, width, travel, taper=1.1, wall_thickness=1.4, sheath_
             }
         }
         // Cutout for the sheath to snap into (has something to do with stem diameter):
-        center_adjust = (sheath_height/2-sheath_wall_thickness*1.5)*1.45+stem_tolerance*1.5;
+        center_adjust = sheath_center_adjust(sheath_wall_thickness, stem_tolerance);
         // NOTE: center_adjust matches how high off the floor the Cherry cross (+) is in stem.scad.  This allows us to accurately position the sheath so that the stem sits dead center.
         rotate([0,0,45])
             translate([-(sheath_height+sheath_tolerance*2)/2+center_adjust,0,body_height/2])

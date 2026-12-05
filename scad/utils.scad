@@ -164,6 +164,9 @@ module display_magnet_strength(diameter, height, distance, strength="N35", magne
 
 // FUNCTIONS
 function is_odd(x) = (x % 2) == 1;
+// the default STEM_DIAMETER; the cherry cross height doesnt move with stem diameter, so anything tied to the cross uses this instead of the real one
+function reference_stem_diameter() = 5.35;
+function sheath_center_adjust(sheath_wall_thickness, stem_tolerance) = (reference_stem_diameter()/2-sheath_wall_thickness/2)*1.45+stem_tolerance*1.5;
 // This function is used to generate curves given a total number of steps, step we're currently calculating, and the amplitude of the curve:
 function polygon_slice(step, amplitude, total_steps=10) = (1 - step/total_steps) * amplitude;
 function polygon_slice_reverse(step, amplitude, total_steps=10) = (1 - (total_steps-step)/total_steps) * amplitude;
